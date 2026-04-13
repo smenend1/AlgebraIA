@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="theme-color" content="#0a0f1e"/>
+<meta name="description" content="AlgebraIA – Resuelve problemas matemáticos con inteligencia artificial"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>AlgebraIA</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<!-- Chart.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Math.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.js"></script>
+
+<style>
+:root {
+  --bg: #060b18;
+  --surface: #0d1526;
+  --surface2: #131d35;
+  --border: rgba(99,179,237,0.15);
+  --accent: #38bdf8;
+  --accent2: #818cf8;
+  --accent3: #34d399;
+  --danger: #f87171;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --radius: 12px;
+  --glow: 0 0 20px rgba(56,189,248,0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-x: hidden;
+}
+
+/* ─── FONDO MATEMÁTICO ─────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(56,189,248,0.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── LAYOUT ──────────────────────────────────── */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+}
+
+/* ─── HEADER ──────────────────────────────────── */
+header {
+  padding: 28px 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+
+.logo-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: var(--glow);
+  flex-shrink: 0;
+}
+
+header h1 {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+header p {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  letter-spacing: 0.05em;
+}
+
+/* ─── STEP INDICATOR ─────────────────────────── */
+.steps {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.steps::-webkit-scrollbar { display: none; }
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface);
+  transition: all 0.3s;
+  letter-spacing: 0.05em;
+}
+.step.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56,189,248,0.08);
+  box-shadow: var(--glow);
+}
+.step.done {
+  border-color: var(--accent3);
+  color: var(--accent3);
+  background: rgba(52,211,153,0.08);
+}
+.step-num {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.step.done .step-num::before { content: '✓'; }
+.step:not(.done) .step-num { opacity: 0.7; }
+
+/* ─── CARD ───────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+  animation: fadeUp 0.4s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title span { font-size: 16px; }
+
+/* ─── TEXTAREA / INPUT ──────────────────────── */
+textarea, input[type=text], input[type=number] {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  resize: none;
+  -webkit-appearance: none;
+}
+textarea:focus, input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.12);
+}
+textarea::placeholder, input::placeholder { color: var(--muted); }
+
+/* ─── BOTONES ─────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: var(--bg);
+  box-shadow: var(--glow);
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-full { width: 100%; }
+
+.btn-group {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+/* ─── LOADING ─────────────────────────────── */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+  font-size: 13px;
+  padding: 16px 0;
+}
+.dots span {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: dot 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%            { transform: scale(1);   opacity: 1;   }
+}
+
+/* ─── ANÁLISIS RESULTADO ─────────────────── */
+.analysis-block {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-left: 3px solid var(--accent);
+}
+.analysis-block h3 {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.analysis-block p, .analysis-block li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+.analysis-block ul { padding-left: 16px; }
+
+.var-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(129,140,248,0.15);
+  border: 1px solid rgba(129,140,248,0.3);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--accent2);
+  margin: 3px;
+  font-weight: 700;
+}
+
+.eq-display {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--accent3);
+  background: rgba(52,211,153,0.07);
+  border: 1px solid rgba(52,211,153,0.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 8px 0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ─── TABLA DE VALORES ──────────────────── */
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 300px;
+}
+th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 10px 14px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+td {
+  padding: 8px 14px;
+  text-align: center;
+  border-bottom: 1px solid rgba(99,179,237,0.06);
+  transition: background 0.2s;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(56,189,248,0.04); }
+td input[type=number] {
+  width: 90px;
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ─── GRÁFICA ─────────────────────────── */
+.chart-wrap {
+  position: relative;
+  height: 320px;
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+/* ─── RANGE INPUTS ───────────────────── */
+.range-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.range-group label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.range-group input {
+  padding: 9px 12px;
+  font-size: 14px;
+}
+
+/* ─── ERROR BANNER ───────────────────── */
+.error-banner {
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--danger);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* ─── API KEY ────────────────────────── */
+.api-notice {
+  background: rgba(129,140,248,0.08);
+  border: 1px solid rgba(129,140,248,0.2);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 12px;
+  color: #a5b4fc;
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+.api-notice strong { color: var(--accent2); }
+#apiKeyInput { margin-top: 8px; font-size: 13px; }
+
+/* ─── CHIPS EJEMPLOS ─────────────────── */
+.examples {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px;
+}
+.chip {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+  -webkit-tap-highlight-color: transparent;
+}
+.chip:hover, .chip:active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(56,189,248,0.06);
+}
+
+/* ─── TOGGLE SECCIÓN ─────────────────── */
+.section-hidden { display: none !important; }
+
+/* ─── SCROLLBAR ──────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+/* ─── RESPONSIVE ─────────────────────── */
+@media(max-width:480px){
+  .range-group { grid-template-columns: 1fr; }
+  .btn-group { flex-direction: column; }
+  .chart-wrap { height: 260px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-icon">∑</div>
+    <div>
+      <h1>AlgebraIA</h1>
+      <p>ANÁLISIS · ECUACIONES · GRÁFICAS</p>
+    </div>
+  </header>
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step active" id="step1"><span class="step-num">1</span> Enunciado</div>
+    <div class="step" id="step2"><span class="step-num">2</span> Análisis IA</div>
+    <div class="step" id="step3"><span class="step-num">3</span> Tabla</div>
+    <div class="step" id="step4"><span class="step-num">4</span> Gráfica</div>
+  </div>
+
+  <!-- API KEY -->
+  <div class="api-notice" id="apiNotice">
+    <strong>🔑 API Key de Anthropic requerida</strong><br/>
+    Esta app usa Claude para interpretar tus problemas matemáticos.
+    Ingresa tu API key (se guarda solo en este dispositivo).
+    <input id="apiKeyInput" type="text" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"/>
+  </div>
+
+  <!-- PASO 1: ENUNCIADO -->
+  <div class="card" id="cardEnunciado">
+    <div class="card-title"><span>📝</span> Escribe el enunciado matemático</div>
+    <textarea id="enunciado" rows="4"
+      placeholder="Ej: Una función lineal pasa por los puntos (0,3) y (2,7). Encuentra su ecuación.&#10;&#10;Ej: El precio de un producto aumenta $5 por cada unidad. Si al inicio cuesta $20, ¿cuánto costará al vender n unidades?"></textarea>
+
+    <div class="examples" id="examplesBar">
+      <span class="chip" onclick="setExample(0)">Función lineal</span>
+      <span class="chip" onclick="setExample(1)">Ecuación cuadrática</span>
+      <span class="chip" onclick="setExample(2)">Costo-beneficio</span>
+      <span class="chip" onclick="setExample(3)">Movimiento uniforme</span>
+      <span class="chip" onclick="setExample(4)">Interés simple</span>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="analizarEnunciado()">
+        <span>✦</span> Analizar con IA
+      </button>
+    </div>
+  </div>
+
+  <!-- PASO 2: RESULTADO ANÁLISIS -->
+  <div class="card section-hidden" id="cardAnalisis">
+    <div class="card-title"><span>🧠</span> Análisis del problema</div>
+    <div id="analysisContent"></div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="mostrarTabla()">
+        <span>→</span> Continuar con tabla de valores
+      </button>
+      <button class="btn btn-secondary" onclick="resetear()">↩ Nuevo problema</button>
+    </div>
+  </div>
+
+  <!-- PASO 3: TABLA DE VALORES -->
+  <div class="card section-hidden" id="cardTabla">
+    <div class="card-title"><span>📊</span> Tabla de valores</div>
+
+    <div class="range-group">
+      <label>
+        VALOR INICIAL DE X
+        <input type="number" id="xStart" value="-5" step="1"/>
+      </label>
+      <label>
+        VALOR FINAL DE X
+        <input type="number" id="xEnd" value="5" step="1"/>
+      </label>
+    </div>
+    <label style="font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;flex-direction:column;gap:5px;margin-bottom:14px">
+      CANTIDAD DE PUNTOS
+      <input type="number" id="xCount" value="11" min="2" max="50" step="1" style="width:100%"/>
+    </label>
+
+    <button class="btn btn-secondary" style="margin-bottom:14px;font-size:12px" onclick="generarTabla()">
+      ⟳ Generar tabla
+    </button>
+
+    <div class="table-wrap">
+      <table id="tablaValores">
+        <thead><tr><th>x</th><th id="thY">f(x)</th></tr></thead>
+        <tbody id="tablaBody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="dibujarGrafica()">
+        <span>◈</span> Dibujar gráfica
+      </button>
+    </div>
+  </div>
+
+  <!-- PASO 4: GRÁFICA -->
+  <div class="card section-hidden" id="cardGrafica">
+    <div class="card-title"><span>◈</span> Gráfica</div>
+    <div class="chart-wrap">
+      <canvas id="myChart"></canvas>
+    </div>
+    <div class="btn-group" style="margin-top:14px">
+      <button class="btn btn-secondary" onclick="resetear()">↩ Nuevo problema</button>
+      <button class="btn btn-secondary" onclick="scrollToCard('cardTabla')">↑ Editar tabla</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-banner section-hidden" id="errorBanner">
+    <span>⚠</span> <span id="errorMsg"></span>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading section-hidden" id="loadingBar">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <span id="loadingMsg">Analizando con Claude…</span>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ─────────────────────────────────────────────────
+//  ESTADO GLOBAL
+// ─────────────────────────────────────────────────
+const state = {
+  apiKey: '',
+  analisis: null,    // objeto devuelto por la IA
+  chartInstance: null
+};
+
+const EXAMPLES = [
+  "Una función lineal f(x) = mx + b pasa por los puntos (1, 5) y (3, 11). Encuentra la ecuación de la función.",
+  "Una pelota es lanzada hacia arriba y su altura en metros viene dada por h(t) = -5t² + 20t + 1, donde t es el tiempo en segundos. Encuentra los momentos en que toca el suelo y la altura máxima.",
+  "Una tienda vende camisetas a $25 cada una. El costo fijo mensual es $400 y el costo por camiseta es $10. Modela la ganancia G en función de la cantidad n de camisetas vendidas.",
+  "Un automóvil parte del reposo y acelera a razón constante. A los 2 segundos su velocidad es 8 m/s. Expresa la velocidad v en función del tiempo t y calcula los valores para t de 0 a 6 segundos.",
+  "Se depositan $1000 en una cuenta bancaria con interés simple del 6% anual. Expresa el monto total M en función del tiempo t (en años) y construye una tabla para los primeros 10 años."
+];
+
+// ─────────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('algebraia_apikey');
+  if (saved) {
+    state.apiKey = saved;
+    document.getElementById('apiKeyInput').value = saved;
+    document.getElementById('apiNotice').style.display = 'none';
+  }
+  document.getElementById('apiKeyInput').addEventListener('input', e => {
+    const v = e.target.value.trim();
+    state.apiKey = v;
+    if (v) localStorage.setItem('algebraia_apikey', v);
+  });
+});
+
+// ─────────────────────────────────────────────────
+//  EXAMPLES
+// ─────────────────────────────────────────────────
+function setExample(i) {
+  document.getElementById('enunciado').value = EXAMPLES[i];
+}
+
+// ─────────────────────────────────────────────────
+//  STEPS UI
+// ─────────────────────────────────────────────────
+function setStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step'+i);
+    el.classList.remove('active','done');
+    if (i < n)  el.classList.add('done');
+    if (i === n) el.classList.add('active');
+  }
+}
+
+function showCard(id) {
+  document.getElementById(id).classList.remove('section-hidden');
+  setTimeout(() => scrollToCard(id), 80);
+}
+function hideCard(id) {
+  document.getElementById(id).classList.add('section-hidden');
+}
+function scrollToCard(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─────────────────────────────────────────────────
+//  LOADING / ERROR
+// ─────────────────────────────────────────────────
+function showLoading(msg) {
+  document.getElementById('loadingMsg').textContent = msg || 'Analizando con Claude…';
+  document.getElementById('loadingBar').classList.remove('section-hidden');
+}
+function hideLoading() {
+  document.getElementById('loadingBar').classList.add('section-hidden');
+}
+function showError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBanner').classList.remove('section-hidden');
+  setTimeout(() => document.getElementById('errorBanner').classList.add('section-hidden'), 6000);
+}
+
+// ─────────────────────────────────────────────────
+//  RESET
+// ─────────────────────────────────────────────────
+function resetear() {
+  hideCard('cardAnalisis');
+  hideCard('cardTabla');
+  hideCard('cardGrafica');
+  document.getElementById('enunciado').value = '';
+  state.analisis = null;
+  if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; }
+  setStep(1);
+  scrollToCard('cardEnunciado');
+}
+
+// ─────────────────────────────────────────────────
+//  PASO 1 → LLAMADA A LA IA
+// ─────────────────────────────────────────────────
+async function analizarEnunciado() {
+  const enunciado = document.getElementById('enunciado').value.trim();
+  if (!enunciado) { showError('Escribe un enunciado matemático primero.'); return; }
+
+  if (!state.apiKey) {
+    document.getElementById('apiNotice').style.display = 'block';
+    document.getElementById('apiKeyInput').focus();
+    showError('Ingresa tu API key de Anthropic para continuar.');
+    return;
+  }
+
+  hideCard('cardAnalisis');
+  hideCard('cardTabla');
+  hideCard('cardGrafica');
+  showLoading('Claude está analizando el enunciado…');
+
+  const systemPrompt = `Eres un asistente matemático experto. Tu tarea es analizar enunciados matemáticos en español y extraer toda la información necesaria para modelar, resolver y graficar el problema.
+
+SIEMPRE responde ÚNICAMENTE con un objeto JSON válido. No incluyas markdown, bloques de código, ni texto extra. El JSON debe tener EXACTAMENTE esta estructura:
+
+{
+  "tipo": "lineal|cuadratica|polinomial|exponencial|trigonometrica|racional|sistema|otra",
+  "variables": [
+    { "simbolo": "x", "descripcion": "descripción en español", "unidad": "unidad o vacío" }
+  ],
+  "funcionPrincipal": {
+    "expresion": "expresión matemática usando x como variable independiente (ej: 3*x + 5, -5*x^2 + 20*x + 1)",
+    "nombre": "nombre descriptivo como f(x), h(t), G(n)",
+    "dominio": "descripción del dominio natural del problema"
+  },
+  "ecuaciones": [
+    "ecuación completa como texto (ej: f(x) = 3x + 5)"
+  ],
+  "parametros": [
+    { "simbolo": "m", "valor": "3", "descripcion": "pendiente" }
+  ],
+  "explicacion": "explicación clara y didáctica del modelo matemático encontrado, en 3-5 oraciones",
+  "rangoSugeridoX": { "min": -5, "max": 10 },
+  "etiquetaEjeY": "nombre del eje Y (ej: f(x), Ganancia ($), Altura (m))",
+  "contexto": "una frase corta que resume el tipo de problema"
+}
+
+IMPORTANTE para "expresion": debe ser evaluable por math.js. Usa * para multiplicación, ^ para potencias, funciones como sin(), cos(), exp(), log(), sqrt(). Usa SIEMPRE x como variable independiente, independientemente de la variable original del problema.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: enunciado }]
+      })
+    });
+
+    hideLoading();
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      if (res.status === 401) showError('API key inválida. Verifica tu clave de Anthropic.');
+      else showError('Error de la API: ' + (err.error?.message || res.statusText));
+      return;
+    }
+
+    const data = await res.json();
+    const rawText = data.content.map(b => b.text || '').join('');
+
+    let analisis;
+    try {
+      const clean = rawText.replace(/```json|```/g, '').trim();
+      analisis = JSON.parse(clean);
+    } catch {
+      showError('No se pudo interpretar la respuesta de la IA. Intenta reformular el enunciado.');
+      return;
+    }
+
+    state.analisis = analisis;
+    mostrarAnalisis(analisis);
+    setStep(2);
+    showCard('cardAnalisis');
+
+  } catch(e) {
+    hideLoading();
+    showError('Error de conexión: ' + e.message);
+  }
+}
+
+// ─────────────────────────────────────────────────
+//  RENDERIZAR ANÁLISIS
+// ─────────────────────────────────────────────────
+function mostrarAnalisis(a) {
+  let html = '';
+
+  // Contexto
+  html += `<div class="analysis-block">
+    <h3>📌 Tipo de problema</h3>
+    <p>${a.contexto || ''} &nbsp;·&nbsp; <strong style="color:var(--accent2)">${(a.tipo||'').toUpperCase()}</strong></p>
+  </div>`;
+
+  // Variables
+  if (a.variables?.length) {
+    const chips = a.variables.map(v =>
+      `<span class="var-chip"><strong>${v.simbolo}</strong> = ${v.descripcion}${v.unidad ? ' ('+v.unidad+')' : ''}</span>`
+    ).join('');
+    html += `<div class="analysis-block"><h3>🔤 Variables identificadas</h3><div>${chips}</div></div>`;
+  }
+
+  // Parámetros
+  if (a.parametros?.length) {
+    const chips = a.parametros.map(p =>
+      `<span class="var-chip" style="border-color:rgba(52,211,153,.3);color:var(--accent3)"><strong>${p.simbolo}</strong> = ${p.valor} (${p.descripcion})</span>`
+    ).join('');
+    html += `<div class="analysis-block" style="border-left-color:var(--accent3)"><h3>📐 Parámetros</h3><div>${chips}</div></div>`;
+  }
+
+  // Función
+  if (a.funcionPrincipal) {
+    html += `<div class="analysis-block" style="border-left-color:var(--accent3)">
+      <h3>⟨ ⟩ Función principal</h3>
+      <div class="eq-display">${a.funcionPrincipal.nombre} = ${a.funcionPrincipal.expresion}</div>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">Dominio: ${a.funcionPrincipal.dominio||'ℝ'}</p>
+    </div>`;
+  }
+
+  // Ecuaciones
+  if (a.ecuaciones?.length) {
+    const eqs = a.ecuaciones.map(eq => `<div class="eq-display">${eq}</div>`).join('');
+    html += `<div class="analysis-block"><h3>= Sistema / Ecuaciones</h3>${eqs}</div>`;
+  }
+
+  // Explicación
+  if (a.explicacion) {
+    html += `<div class="analysis-block" style="border-left-color:var(--accent2)">
+      <h3>💬 Explicación</h3>
+      <p>${a.explicacion}</p>
+    </div>`;
+  }
+
+  document.getElementById('analysisContent').innerHTML = html;
+}
+
+// ─────────────────────────────────────────────────
+//  PASO 3: TABLA DE VALORES
+// ─────────────────────────────────────────────────
+function mostrarTabla() {
+  const a = state.analisis;
+  if (!a) return;
+
+  // Rango sugerido
+  if (a.rangoSugeridoX) {
+    document.getElementById('xStart').value = a.rangoSugeridoX.min ?? -5;
+    document.getElementById('xEnd').value   = a.rangoSugeridoX.max ?? 10;
+  }
+
+  // Etiqueta Y
+  if (a.etiquetaEjeY) {
+    document.getElementById('thY').textContent = a.etiquetaEjeY;
+  }
+
+  setStep(3);
+  showCard('cardTabla');
+  generarTabla();
+}
+
+function generarTabla() {
+  const a = state.analisis;
+  if (!a?.funcionPrincipal?.expresion) { showError('No hay función para evaluar.'); return; }
+
+  const xStart = parseFloat(document.getElementById('xStart').value) || -5;
+  const xEnd   = parseFloat(document.getElementById('xEnd').value)   || 5;
+  const xCount = Math.min(50, Math.max(2, parseInt(document.getElementById('xCount').value) || 11));
+
+  if (xStart >= xEnd) { showError('El valor inicial debe ser menor que el final.'); return; }
+
+  const expr = state.analisis.funcionPrincipal.expresion;
+  const step = (xEnd - xStart) / (xCount - 1);
+
+  let tbody = '';
+  for (let i = 0; i < xCount; i++) {
+    const x = xStart + i * step;
+    let y;
+    try {
+      y = math.evaluate(expr, { x });
+      y = isFinite(y) ? +y.toFixed(4) : '∞';
+    } catch { y = 'Error'; }
+    const xFmt = +x.toFixed(4);
+    tbody += `<tr><td>${xFmt}</td><td>${y}</td></tr>`;
+  }
+  document.getElementById('tablaBody').innerHTML = tbody;
+}
+
+// ─────────────────────────────────────────────────
+//  SERVICE WORKER (PWA)
+// ─────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ─────────────────────────────────────────────────
+//  PASO 4: GRÁFICA
+// ─────────────────────────────────────────────────
+function dibujarGrafica() {
+  const a = state.analisis;
+  if (!a?.funcionPrincipal?.expresion) { showError('No hay función para graficar.'); return; }
+
+  const expr = a.funcionPrincipal.expresion;
+  const xStart = parseFloat(document.getElementById('xStart').value) || -5;
+  const xEnd   = parseFloat(document.getElementById('xEnd').value)   || 5;
+  const points = 200;
+  const step = (xEnd - xStart) / (points - 1);
+
+  const labels = [], data = [];
+  for (let i = 0; i < points; i++) {
+    const x = xStart + i * step;
+    let y;
+    try {
+      y = math.evaluate(expr, { x });
+      if (!isFinite(y)) y = null;
+    } catch { y = null; }
+    labels.push(+x.toFixed(3));
+    data.push(y === null ? null : +y.toFixed(5));
+  }
+
+  if (state.chartInstance) state.chartInstance.destroy();
+
+  const ctx = document.getElementById('myChart').getContext('2d');
+
+  // gradiente línea
+  const grad = ctx.createLinearGradient(0, 0, ctx.canvas.width, 0);
+  grad.addColorStop(0,   '#38bdf8');
+  grad.addColorStop(0.5, '#818cf8');
+  grad.addColorStop(1,   '#34d399');
+
+  state.chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: a.funcionPrincipal.nombre || 'f(x)',
+        data,
+        borderColor: grad,
+        borderWidth: 2.5,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        backgroundColor: 'rgba(56,189,248,0.05)',
+        tension: 0.1,
+        spanGaps: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600, easing: 'easeInOutQuart' },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#94a3b8',
+            font: { family: "'Space Mono', monospace", size: 11 }
+          }
+        },
+        tooltip: {
+          backgroundColor: '#0d1526',
+          borderColor: 'rgba(56,189,248,0.3)',
+          borderWidth: 1,
+          titleColor: '#38bdf8',
+          bodyColor: '#e2e8f0',
+          titleFont: { family: "'Space Mono', monospace", size: 11 },
+          bodyFont:  { family: "'Space Mono', monospace", size: 12 },
+          callbacks: {
+            title: i => 'x = ' + i[0].label,
+            label: i => (a.etiquetaEjeY || 'f(x)') + ' = ' + (i.raw ?? 'N/A')
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(99,179,237,0.06)' },
+          ticks: {
+            color: '#475569',
+            maxTicksLimit: 10,
+            font: { family: "'Space Mono', monospace", size: 10 }
+          },
+          border: { color: 'rgba(99,179,237,0.15)' }
+        },
+        y: {
+          grid: { color: 'rgba(99,179,237,0.06)' },
+          ticks: {
+            color: '#475569',
+            maxTicksLimit: 8,
+            font: { family: "'Space Mono', monospace", size: 10 }
+          },
+          border: { color: 'rgba(99,179,237,0.15)' },
+          title: {
+            display: true,
+            text: a.etiquetaEjeY || 'f(x)',
+            color: '#64748b',
+            font: { family: "'Space Mono', monospace", size: 10 }
+          }
+        }
+      }
+    }
+  });
+
+  setStep(4);
+  showCard('cardGrafica');
+}
+</script>
+</body>
+</html>
